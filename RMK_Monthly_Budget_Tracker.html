@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RMK Monthly Budget - Tracker</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF CDN (with dynamic fallback loader in script) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Google Fonts: Cinzel, Montserrat, and clean sans-serif UI fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* Theme 1: Porcelain Mint (Default) */
+    :root,
+    body[data-theme="0"] {
+      --bg-outer: #dfeee9;
+      --bg-app: #f6fbf9;
+      --bg-card: #ffffff;
+      --bg-subtle: #ebf5f1;
+      --bg-input: #ffffff;
+      --text-primary: #0f2922;
+      --text-secondary: #2b5045;
+      --text-muted: #5a7d72;
+      --border-color: #c8e0d7;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #ccfbf1;
+      --accent-text: #ffffff;
+      --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Theme 2: Obsidian Slate */
+    body[data-theme="1"] {
+      --bg-outer: #080d16;
+      --bg-app: #0f1726;
+      --bg-card: #162136;
+      --bg-subtle: #1d2b45;
+      --bg-input: #0b1220;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8fa3bd;
+      --border-color: #273857;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-text: #061322;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Theme 3: Soft Lavender */
+    body[data-theme="2"] {
+      --bg-outer: #e5e2f5;
+      --bg-app: #f8f7fd;
+      --bg-card: #ffffff;
+      --bg-subtle: #efedf9;
+      --bg-input: #ffffff;
+      --text-primary: #1e1b38;
+      --text-secondary: #433e6b;
+      --text-muted: #6e6996;
+      --border-color: #d3cee9;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #e0e7ff;
+      --accent-text: #ffffff;
+      --font-sans: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Theme 4: Warm Sand */
+    body[data-theme="3"] {
+      --bg-outer: #e8e5da;
+      --bg-app: #faf8f2;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1eee3;
+      --bg-input: #ffffff;
+      --text-primary: #24261e;
+      --text-secondary: #4a4f40;
+      --text-muted: #707766;
+      --border-color: #d8d4c5;
+      --accent: #4d7c0f;
+      --accent-hover: #3f6212;
+      --accent-soft: #ecfccb;
+      --accent-text: #ffffff;
+      --font-sans: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Theme 5: Nordic Mist */
+    body[data-theme="4"] {
+      --bg-outer: #dce7f0;
+      --bg-app: #f4f8fc;
+      --bg-card: #ffffff;
+      --bg-subtle: #e8f0f7;
+      --bg-input: #ffffff;
+      --text-primary: #112233;
+      --text-secondary: #314b66;
+      --text-muted: #5c7691;
+      --border-color: #c8daea;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --accent-text: #ffffff;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      line-height: 1.4;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: var(--bg-app);
+      border-left: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+    }
+
+    .brand-rmk {
+      font-family: 'Cinzel', Georgia, serif;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+    }
+
+    .brand-sub {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      transition: background-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-accent:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-soft {
+      background-color: var(--accent-soft);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      transition: filter 0.18s ease;
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      filter: brightness(0.97);
+    }
+
+    .ui-input {
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      font-size: 16px;
+      border-radius: 9px;
+      transition: border-color 0.18s ease;
+    }
+
+    .ui-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .ledger-control {
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      font-size: 11px;
+      border-radius: 8px;
+      width: auto;
+      min-width: fit-content;
+      white-space: nowrap;
+    }
+
+    .ledger-control:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .ledger-control:disabled {
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      opacity: 0.92;
+      cursor: not-allowed;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .ledger-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111111 !important;
+        filter: grayscale(100%);
+      }
+      .app-shell {
+        max-width: 100% !important;
+        border: none !important;
+        background: #ffffff !important;
+      }
+      button,
+      select,
+      #toastBanner,
+      #rowLockBanner,
+      #budgetSplitSection {
+        display: none !important;
+      }
+      table {
+        width: 100% !important;
+        table-layout: auto !important;
+      }
+    }
+  </style>
+</head>
+<body data-theme="0">
+  <div class="app-shell flex flex-col pb-7">
+
+    <!-- Toast Notification -->
+    <div
+      id="toastBanner"
+      role="status"
+      aria-live="polite"
+      class="fixed top-3 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 px-3.5 py-1.5 rounded-full text-[11px] font-semibold shadow-md bg-slate-900 text-white whitespace-nowrap"
+    >
+      <span id="toastMessage">Ready</span>
+    </div>
+
+    <!-- ==================== HEADER, THEMES & MONTH NAVIGATION ==================== -->
+    <header class="px-3 pt-3 pb-2.5 border-b" style="border-color: var(--border-color);">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span
+          id="activeThemePill"
+          class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-0.5 rounded-full surface-subtle"
+          style="color: var(--text-secondary);"
+        >
+          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
+          <span id="activeThemeName">Porcelain Mint</span>
+        </span>
+
+        <button
+          id="cycleThemeBtn"
+          type="button"
+          title="Switch Theme (5 Curated Themes)"
+          aria-label="Switch Theme"
+          class="surface-card px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer active:scale-95"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent);">
+            <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"></path>
+            <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"></path>
+          </svg>
+          <span>Theme</span>
+        </button>
+      </div>
+
+      <!-- Brand Logo Block -->
+      <div class="surface-card px-3 py-2.5 text-center">
+        <div class="brand-rmk text-2xl leading-none" style="color: var(--text-primary);">RMK</div>
+        <div class="brand-sub text-[10px] uppercase mt-1" style="color: var(--accent);">
+          MONTHLY BUDGET - TRACKER
+        </div>
+        <div class="text-[10px] font-medium mt-1 text-center" style="color: var(--text-muted);">
+          Made by Rameshkumar TS
+        </div>
+      </div>
+
+      <!-- Month Navigation & Action Bar -->
+      <div class="mt-2.5 flex items-center justify-between gap-1.5 flex-wrap">
+        <div class="surface-card flex items-center rounded-xl overflow-hidden">
+          <button
+            id="prevMonthBtn"
+            type="button"
+            aria-label="Previous Month"
+            class="px-2.5 py-1.5 text-xs font-bold cursor-pointer hover:opacity-75"
+            style="color: var(--accent);"
+          >&lt;</button>
+          <span
+            id="monthSwitcherLabel"
+            class="num-tabular px-2 py-1 text-[11px] font-bold text-center select-none"
+          >DEC-2026</span>
+          <button
+            id="nextMonthBtn"
+            type="button"
+            aria-label="Next Month"
+            class="px-2.5 py-1.5 text-xs font-bold cursor-pointer hover:opacity-75"
+            style="color: var(--accent);"
+          >&gt;</button>
+        </div>
+
+        <!-- Action Row: Clone | WhatsApp PDF Button | Clear All -->
+        <div class="flex items-center gap-1">
+          <button
+            id="openCloneBtn"
+            type="button"
+            class="btn-soft px-2 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer"
+          >
+            Clone
+          </button>
+          <button
+            id="whatsappPdfBtn"
+            type="button"
+            title="Export Grayscale PDF"
+            aria-label="Export Grayscale PDF"
+            class="btn-soft p-1.5 rounded-lg cursor-pointer flex items-center justify-center"
+            style="color: var(--accent);"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"></path>
+              <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"></path>
+            </svg>
+          </button>
+          <button
+            id="clearAllBtn"
+            type="button"
+            class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 text-rose-600 border border-rose-500/25 hover:bg-rose-500/20 cursor-pointer"
+          >
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Month Jump / Currency Info -->
+      <div class="mt-2 flex items-center justify-between gap-2">
+        <span class="text-[10px] font-medium" style="color: var(--text-muted);">
+          Currency: <strong class="num-tabular" style="color: var(--text-secondary);">INR (₹)</strong>
+        </span>
+        <div class="flex items-center gap-1.5">
+          <label for="quickMonthPicker" class="text-[10px] font-medium" style="color: var(--text-muted);">Jump:</label>
+          <input
+            id="quickMonthPicker"
+            type="month"
+            aria-label="Jump to or create month"
+            class="ledger-control px-2 py-0.5 text-[11px] font-semibold cursor-pointer"
+          />
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== DYNAMIC SUMMARY TOTALS (0.00) ==================== -->
+    <section class="px-3 pt-3">
+      <div class="surface-card p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--text-muted);">
+            Summary Totals (INR)
+          </span>
+          <span id="summaryRowCount" class="text-[10px] font-semibold num-tabular" style="color: var(--text-muted);">
+            0 entries
+          </span>
+        </div>
+
+        <div id="dynamicSummaryGrid" class="grid grid-cols-2 gap-2"></div>
+        <div
+          id="summaryEmptyNotice"
+          class="text-[11px] py-2 text-center"
+          style="color: var(--text-muted);"
+        >
+          Add ledger rows to view totals by Category Type.
+        </div>
+
+        <div
+          class="mt-2 pt-2 border-t flex items-center justify-between"
+          style="border-color: var(--border-color);"
+        >
+          <span class="text-xs font-bold">Balance</span>
+          <span id="sumBalance" class="text-xs font-bold num-tabular" style="color: var(--text-primary);">0.00</span>
+        </div>
+      </div>
+
+      <!-- Category & Handler Management + Add Row -->
+      <div class="mt-2.5 flex items-center justify-between gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1.5">
+          <button
+            id="manageCategoriesBtn"
+            type="button"
+            class="btn-soft px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
+          >
+            Categories
+          </button>
+          <button
+            id="manageHandlersBtn"
+            type="button"
+            class="btn-soft px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
+          >
+            Handlers
+          </button>
+        </div>
+
+        <button
+          id="addLedgerRowBtn"
+          type="button"
+          class="btn-accent px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer"
+        >
+          + Add Row
+        </button>
+      </div>
+
+      <div
+        id="rowLockBanner"
+        class="hidden mt-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-900 text-[11px] font-medium"
+      >
+        Complete all fields (Date, Category, Handler, and Amount &gt; 0.00) on the active row to add another row.
+      </div>
+    </section>
+
+    <!-- ==================== MONTH DATA LEDGER ==================== -->
+    <section class="px-3 pt-3">
+      <div class="surface-card overflow-hidden">
+        <div class="px-3 py-2 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+          <h2 class="text-xs font-bold">Month Data Ledger</h2>
+          <span class="text-[10px] font-medium" style="color: var(--text-muted);">Auto-sized · 0.00</span>
+        </div>
+
+        <div class="ledger-scroll">
+          <table class="w-max min-w-full border-collapse text-left">
+            <thead>
+              <tr
+                class="surface-subtle border-b text-[10px] font-bold uppercase tracking-wider"
+                style="color: var(--text-secondary); border-color: var(--border-color);"
+              >
+                <th class="py-2 px-2 w-auto whitespace-nowrap">Date</th>
+                <th class="py-2 px-2 w-auto whitespace-nowrap">Category</th>
+                <th class="py-2 px-2 w-auto whitespace-nowrap">Type</th>
+                <th class="py-2 px-2 w-auto whitespace-nowrap text-center">Symbol</th>
+                <th class="py-2 px-2 w-auto whitespace-nowrap">Handler</th>
+                <th class="py-2 px-2 w-auto whitespace-nowrap text-right">%</th>
+                <th class="py-2 px-2 w-auto min-w-[110px] whitespace-nowrap text-right">Amount</th>
+                <th class="py-2 px-2 w-auto whitespace-nowrap text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTbody" class="divide-y" style="border-color: var(--border-color);"></tbody>
+          </table>
+        </div>
+
+        <div
+          id="ledgerEmptyState"
+          class="py-6 px-3 text-center text-[11px]"
+          style="color: var(--text-muted);"
+        >
+          No ledger rows for this month. Click <strong>+ Add Row</strong> or <strong>Clone</strong> to begin.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BUDGET SPLIT CHART + OUTSIDE % ==================== -->
+    <section id="budgetSplitSection" class="px-3 pt-3">
+      <div class="surface-card p-3">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-color);">
+          <h2 class="text-xs font-bold">Budget Split</h2>
+
+          <div class="flex items-center gap-1.5">
+            <select
+              id="chartGroupSelect"
+              aria-label="Group By"
+              class="ledger-control px-2 py-1 font-semibold cursor-pointer"
+            >
+              <option value="type">By Type</option>
+              <option value="category">By Category</option>
+            </select>
+
+            <select
+              id="chartStyleSelect"
+              aria-label="Chart Type"
+              class="ledger-control px-2 py-1 font-semibold cursor-pointer"
+            >
+              <option value="pie">Pie</option>
+              <option value="doughnut">Doughnut</option>
+              <option value="bar">Bar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[215px] mt-2 flex items-center justify-center">
+          <canvas id="budgetSplitCanvas"></canvas>
+          <p
+            id="chartEmptyText"
+            class="text-[11px] text-center px-3"
+            style="color: var(--text-muted);"
+          >
+            Add entries with an amount greater than 0.00 to render the Budget Split chart.
+          </p>
+        </div>
+
+        <!-- Outside % Breakdown Items -->
+        <div
+          id="outsidePercentageGrid"
+          class="hidden mt-2.5 pt-2.5 border-t grid grid-cols-2 gap-1.5"
+          style="border-color: var(--border-color);"
+        ></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL: MANAGE CATEGORIES ==================== -->
+  <div id="categoryModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-3">
+    <div class="surface-card w-full max-w-[380px] p-3.5 shadow-xl">
+      <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--border-color);">
+        <h3 class="text-xs font-bold">Manage Categories</h3>
+        <button type="button" data-close-modal="categoryModal" class="text-xs font-bold px-1.5 py-0.5 cursor-pointer" style="color: var(--text-muted);">✕</button>
+      </div>
+
+      <form id="categoryForm" class="mt-2.5 space-y-2">
+        <div>
+          <label for="catNameInput" class="block text-[11px] font-semibold mb-1" style="color: var(--text-secondary);">Category Name</label>
+          <input id="catNameInput" type="text" required placeholder="e.g., Salary, Rent, SIP, Dining" class="w-full ui-input px-2.5 py-1.5" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label for="catTypeInput" class="block text-[11px] font-semibold mb-1" style="color: var(--text-secondary);">Type</label>
+            <input id="catTypeInput" type="text" required placeholder="e.g., Income, Investment, Loan, Expenses" class="w-full ui-input px-2.5 py-1.5" />
+          </div>
+
+          <div>
+            <label for="catSymbolSelect" class="block text-[11px] font-semibold mb-1" style="color: var(--text-secondary);">Symbol</label>
+            <select id="catSymbolSelect" class="w-full ui-input px-2 py-1.5 font-bold">
+              <option value="+">+</option>
+              <option value="-" selected>-</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="catFormError" class="hidden text-[11px] font-semibold text-rose-600"></p>
+
+        <div class="flex justify-end pt-1">
+          <button type="submit" class="btn-accent px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">+ Save Category</button>
+        </div>
+      </form>
+
+      <div class="mt-3 pt-2.5 border-t" style="border-color: var(--border-color);">
+        <div class="text-[10px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Saved Categories</div>
+        <div id="categoryListContainer" class="max-h-40 overflow-y-auto space-y-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MANAGE HANDLERS ==================== -->
+  <div id="handlerModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-3">
+    <div class="surface-card w-full max-w-[360px] p-3.5 shadow-xl">
+      <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--border-color);">
+        <h3 class="text-xs font-bold">Manage Handlers</h3>
+        <button type="button" data-close-modal="handlerModal" class="text-xs font-bold px-1.5 py-0.5 cursor-pointer" style="color: var(--text-muted);">✕</button>
+      </div>
+
+      <form id="handlerForm" class="mt-2.5 space-y-2">
+        <div>
+          <label for="handlerNameInput" class="block text-[11px] font-semibold mb-1" style="color: var(--text-secondary);">Handler Name</label>
+          <input id="handlerNameInput" type="text" required placeholder="e.g., Self, Spouse, Parents" class="w-full ui-input px-2.5 py-1.5" />
+        </div>
+
+        <p id="handlerFormError" class="hidden text-[11px] font-semibold text-rose-600"></p>
+
+        <div class="flex justify-end pt-1">
+          <button type="submit" class="btn-accent px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">+ Save Handler</button>
+        </div>
+      </form>
+
+      <div class="mt-3 pt-2.5 border-t" style="border-color: var(--border-color);">
+        <div class="text-[10px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Saved Handlers</div>
+        <div id="handlerListContainer" class="max-h-40 overflow-y-auto space-y-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLONE MONTH ==================== -->
+  <div id="cloneModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-3">
+    <div class="surface-card w-full max-w-[370px] p-3.5 shadow-xl">
+      <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--border-color);">
+        <h3 class="text-xs font-bold">Clone Month Entries</h3>
+        <button type="button" data-close-modal="cloneModal" class="text-xs font-bold px-1.5 py-0.5 cursor-pointer" style="color: var(--text-muted);">✕</button>
+      </div>
+
+      <div class="mt-2.5 space-y-2.5">
+        <div>
+          <label for="cloneSourceMonth" class="block text-[11px] font-semibold mb-1" style="color: var(--text-secondary);">Source Month</label>
+          <input id="cloneSourceMonth" type="month" class="w-full ui-input px-2.5 py-1.5" />
+        </div>
+
+        <div>
+          <label for="cloneTargetMonth" class="block text-[11px] font-semibold mb-1" style="color: var(--text-secondary);">Target Month</label>
+          <input id="cloneTargetMonth" type="month" class="w-full ui-input px-2.5 py-1.5" />
+        </div>
+
+        <div id="cloneOverwriteBox" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/30 p-2.5 space-y-1.5">
+          <p class="text-[11px] font-semibold text-amber-900">Target month already has entries.</p>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer select-none">
+            <input id="cloneOverwriteCheckbox" type="checkbox" class="cursor-pointer" style="accent-color: var(--accent);" />
+            <span>Overwrite existing target month entries</span>
+          </label>
+        </div>
+
+        <p id="cloneModalError" class="hidden rounded-xl bg-rose-500/15 border border-rose-500/30 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700"></p>
+
+        <div class="flex items-center justify-end gap-1.5 pt-2 border-t" style="border-color: var(--border-color);">
+          <button type="button" data-close-modal="cloneModal" class="btn-soft px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer">
+            Cancel
+          </button>
+          <button id="confirmCloneBtn" type="button" class="btn-accent px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
+            Clone Entries
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION ==================== -->
+  <div id="confirmDialog" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-3">
+    <div class="surface-card w-full max-w-[330px] p-3.5 shadow-xl">
+      <h3 id="confirmDialogTitle" class="text-xs font-bold mb-1">Confirm Action</h3>
+      <p id="confirmDialogMessage" class="text-[11px] mb-3" style="color: var(--text-secondary);">Are you sure?</p>
+      <div class="flex items-center justify-end gap-1.5">
+        <button id="confirmDialogCancel" type="button" class="btn-soft px-3 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer">Cancel</button>
+        <button id="confirmDialogOk" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* Required localStorage keys */
+      const STORAGE_KEYS = {
+        STATE: "rmk_budget_state_v1",
+        ACTIVE_MONTH: "rmk_budget_active_month_v1",
+        THEME: "rmk_budget_theme_v1"
+      };
+
+      const THEMES = [
+        {
+          name: "Porcelain Mint",
+          colors: ["#0f766e", "#2563eb", "#d97706", "#7c3aed", "#db2777", "#059669", "#0284c7", "#ea580c"]
+        },
+        {
+          name: "Obsidian Slate",
+          colors: ["#38bdf8", "#fbbf24", "#34d399", "#a78bfa", "#fb7185", "#60a5fa", "#2dd4bf", "#f472b6"]
+        },
+        {
+          name: "Soft Lavender",
+          colors: ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4", "#f97316"]
+        },
+        {
+          name: "Warm Sand",
+          colors: ["#4d7c0f", "#d97706", "#0284c7", "#9333ea", "#e11d48", "#0d9488", "#ca8a04", "#4f46e5"]
+        },
+        {
+          name: "Nordic Mist",
+          colors: ["#2563eb", "#0891b2", "#16a34a", "#ea580c", "#7c3aed", "#e11d48", "#0d9488", "#d97706"]
+        }
+      ];
+
+      const MONTH_NAMES = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+      function getCurrentYearMonth() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      const appState = {
+        themeIndex: 0,
+        activeMonth: getCurrentYearMonth(),
+        categories: [],
+        handlers: [],
+        months: {},
+        unlockedRowIds: new Set(),
+        chartInstance: null,
+        pendingCatRowId: null,
+        pendingHandlerRowId: null
+      };
+
+      /* Clean initial state on fresh start — zero pre-populated entries, categories, or handlers */
+      function loadPersistedState() {
+        try {
+          const rawTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+          const rawState = localStorage.getItem(STORAGE_KEYS.STATE);
+          const rawMonth = localStorage.getItem(STORAGE_KEYS.ACTIVE_MONTH);
+
+          if (rawTheme !== null) {
+            const tIdx = parseInt(rawTheme, 10);
+            if (!isNaN(tIdx) && tIdx >= 0 && tIdx < THEMES.length) {
+              appState.themeIndex = tIdx;
+            }
+          }
+
+          if (rawState) {
+            const parsed = JSON.parse(rawState);
+            if (parsed && typeof parsed === "object") {
+              if (rawTheme === null && parsed.themeIndex !== undefined) {
+                const tIdx = parseInt(parsed.themeIndex, 10);
+                if (!isNaN(tIdx) && tIdx >= 0 && tIdx < THEMES.length) {
+                  appState.themeIndex = tIdx;
+                }
+              }
+              appState.categories = Array.isArray(parsed.categories) ? parsed.categories : [];
+              appState.handlers = Array.isArray(parsed.handlers) ? parsed.handlers : [];
+              appState.months = parsed.months && typeof parsed.months === "object" ? parsed.months : {};
+            }
+          }
+
+          if (rawMonth && /^\d{4}-\d{2}$/.test(rawMonth)) {
+            appState.activeMonth = rawMonth;
+          }
+
+          if (!Array.isArray(appState.months[appState.activeMonth])) {
+            appState.months[appState.activeMonth] = [];
+          }
+        } catch (err) {
+          console.error("Failed to load persisted state:", err);
+          appState.themeIndex = 0;
+          appState.categories = [];
+          appState.handlers = [];
+          appState.months = { [appState.activeMonth]: [] };
+        }
+      }
+
+      function savePersistedState() {
+        try {
+          const payload = {
+            themeIndex: appState.themeIndex,
+            categories: appState.categories,
+            handlers: appState.handlers,
+            months: appState.months
+          };
+          localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(payload));
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_MONTH, appState.activeMonth);
+          localStorage.setItem(STORAGE_KEYS.THEME, String(appState.themeIndex));
+        } catch (err) {
+          console.error("Failed to save state to localStorage:", err);
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatTwoDecimals(num) {
+        const parsed = Number(num);
+        if (!isFinite(parsed)) return "0.00";
+        return parsed.toFixed(2);
+      }
+
+      function formatMonthDisplay(ym) {
+        const parts = String(ym || getCurrentYearMonth()).split("-");
+        const year = parseInt(parts[0], 10) || new Date().getFullYear();
+        const mIdx = (parseInt(parts[1], 10) || 1) - 1;
+        const label = MONTH_NAMES[(mIdx + 12) % 12] || "JAN";
+        return `${label}-${year}`;
+      }
+
+      function shiftMonth(ym, delta) {
+        const parts = String(ym || getCurrentYearMonth()).split("-");
+        const year = parseInt(parts[0], 10) || new Date().getFullYear();
+        const mIdx = (parseInt(parts[1], 10) || 1) - 1;
+        const dt = new Date(year, mIdx + delta, 1);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function getMonthRows(ym) {
+        if (!Array.isArray(appState.months[ym])) {
+          appState.months[ym] = [];
+        }
+        return appState.months[ym];
+      }
+
+      function getActiveRows() {
+        return getMonthRows(appState.activeMonth);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const banner = document.getElementById("toastBanner");
+        const textEl = document.getElementById("toastMessage");
+        if (!banner || !textEl) return;
+        textEl.textContent = msg;
+        banner.classList.remove("opacity-0");
+        banner.classList.add("opacity-100");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.remove("opacity-100");
+          banner.classList.add("opacity-0");
+        }, 2200);
+      }
+
+      function askConfirmation(title, message, onConfirm) {
+        const dialog = document.getElementById("confirmDialog");
+        const titleEl = document.getElementById("confirmDialogTitle");
+        const msgEl = document.getElementById("confirmDialogMessage");
+        const cancelBtn = document.getElementById("confirmDialogCancel");
+        const okBtn = document.getElementById("confirmDialogOk");
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+
+        const close = () => {
+          dialog.classList.add("hidden");
+          dialog.classList.remove("flex");
+          cancelBtn.onclick = null;
+          okBtn.onclick = null;
+        };
+
+        cancelBtn.onclick = close;
+        okBtn.onclick = () => {
+          close();
+          if (typeof onConfirm === "function") onConfirm();
+        };
+
+        dialog.classList.remove("hidden");
+        dialog.classList.add("flex");
+      }
+
+      function applyTheme(index, notify = false) {
+        const normalized = ((index % THEMES.length) + THEMES.length) % THEMES.length;
+        appState.themeIndex = normalized;
+        document.body.setAttribute("data-theme", String(normalized));
+
+        const nameEl = document.getElementById("activeThemeName");
+        if (nameEl) nameEl.textContent = THEMES[normalized].name;
+
+        savePersistedState();
+        if (notify) showToast(`Theme: ${THEMES[normalized].name}`);
+        renderBudgetChart();
+      }
+
+      /* Dynamic summary totals grouped case-insensitively by user-entered Category Types while preserving entered casing */
+      function computeSummaryTotals(rows) {
+        const typeGroupsMap = new Map();
+        let positiveTotal = 0;
+        let negativeTotal = 0;
+        let incomeTypeTotal = 0;
+
+        rows.forEach((row) => {
+          const amt = Number(row.amount);
+          if (!isFinite(amt) || amt <= 0) return;
+
+          const rawType = String(row.type || "").trim();
+          const typeKey = rawType ? rawType.toLowerCase() : "uncategorized";
+          const displayLabel = rawType || "Uncategorized";
+          const sym = row.symbol === "+" ? "+" : "-";
+
+          if (!typeGroupsMap.has(typeKey)) {
+            typeGroupsMap.set(typeKey, {
+              label: displayLabel,
+              total: 0,
+              hasPositive: false,
+              hasNegative: false
+            });
+          }
+
+          const entry = typeGroupsMap.get(typeKey);
+          entry.total += amt;
+          if (sym === "+") {
+            entry.hasPositive = true;
+            positiveTotal += amt;
+          } else {
+            entry.hasNegative = true;
+            negativeTotal += amt;
+          }
+
+          if (typeKey === "income") {
+            incomeTypeTotal += amt;
+          }
+        });
+
+        const baseForShare = incomeTypeTotal > 0 ? incomeTypeTotal : positiveTotal;
+        const balance = positiveTotal - negativeTotal;
+
+        return {
+          typeGroups: Array.from(typeGroupsMap.values()),
+          positiveTotal,
+          negativeTotal,
+          baseForShare,
+          balance
+        };
+      }
+
+      function renderSummaryTotals() {
+        const rows = getActiveRows();
+        const totals = computeSummaryTotals(rows);
+
+        const countEl = document.getElementById("summaryRowCount");
+        const gridEl = document.getElementById("dynamicSummaryGrid");
+        const emptyEl = document.getElementById("summaryEmptyNotice");
+        const balEl = document.getElementById("sumBalance");
+
+        if (countEl) {
+          countEl.textContent = `${rows.length} ${rows.length === 1 ? "entry" : "entries"}`;
+        }
+
+        if (gridEl) {
+          gridEl.innerHTML = "";
+          if (!totals.typeGroups.length) {
+            emptyEl?.classList.remove("hidden");
+          } else {
+            emptyEl?.classList.add("hidden");
+            totals.typeGroups.forEach((grp) => {
+              const card = document.createElement("div");
+              card.className = "surface-subtle px-2.5 py-2";
+              const valClass =
+                grp.hasPositive && !grp.hasNegative
+                  ? "text-emerald-700"
+                  : grp.hasNegative && !grp.hasPositive
+                    ? "text-rose-600"
+                    : "";
+              card.innerHTML = `
+                <div class="text-[10px] font-semibold truncate" style="color: var(--text-muted);" title="${escapeHtml(grp.label)}">${escapeHtml(grp.label)}</div>
+                <div class="text-xs font-bold num-tabular mt-0.5 ${valClass}" style="${valClass ? "" : "color: var(--text-primary);"}">${formatTwoDecimals(grp.total)}</div>
+              `;
+              gridEl.appendChild(card);
+            });
+          }
+        }
+
+        if (balEl) {
+          balEl.textContent = formatTwoDecimals(totals.balance);
+          if (totals.balance > 0) {
+            balEl.style.color = "#15803d";
+          } else if (totals.balance < 0) {
+            balEl.style.color = "#dc2626";
+          } else {
+            balEl.style.color = "var(--text-primary)";
+          }
+        }
+      }
+
+      function isRowValidComplete(row) {
+        const amt = Number(row && row.amount);
+        return Boolean(
+          row &&
+          row.date &&
+          String(row.date).trim() !== "" &&
+          row.category &&
+          String(row.category).trim() !== "" &&
+          row.type &&
+          String(row.type).trim() !== "" &&
+          row.symbol &&
+          String(row.symbol).trim() !== "" &&
+          row.handler &&
+          String(row.handler).trim() !== "" &&
+          isFinite(amt) &&
+          amt > 0
+        );
+      }
+
+      function syncRowLockControls() {
+        const rows = getActiveRows();
+        const hasIncomplete = rows.some((r) => !isRowValidComplete(r));
+        const addBtn = document.getElementById("addLedgerRowBtn");
+        const banner = document.getElementById("rowLockBanner");
+
+        if (addBtn) addBtn.disabled = hasIncomplete;
+        if (banner) {
+          if (hasIncomplete) banner.classList.remove("hidden");
+          else banner.classList.add("hidden");
+        }
+      }
+
+      function updateLedgerPercentagesInPlace() {
+        const rows = getActiveRows();
+        const { baseForShare } = computeSummaryTotals(rows);
+
+        rows.forEach((row) => {
+          const shareInput = document.querySelector(`[data-share-for="${row.id}"]`);
+          if (!shareInput) return;
+          const amt = Number(row.amount);
+          if (baseForShare > 0 && isFinite(amt) && amt > 0) {
+            shareInput.value = `${((amt / baseForShare) * 100).toFixed(2)}%`;
+          } else {
+            shareInput.value = "0.00%";
+          }
+        });
+      }
+
+      function renderMonthLedger() {
+        const rows = getActiveRows();
+        const tbody = document.getElementById("ledgerTbody");
+        const emptyEl = document.getElementById("ledgerEmptyState");
+        const { baseForShare } = computeSummaryTotals(rows);
+
+        if (!tbody) return;
+        tbody.innerHTML = "";
+
+        if (!rows.length) {
+          if (emptyEl) emptyEl.classList.remove("hidden");
+          syncRowLockControls();
+          return;
+        }
+
+        if (emptyEl) emptyEl.classList.add("hidden");
+
+        rows.forEach((row) => {
+          const complete = isRowValidComplete(row);
+          const isEditing = !complete || appState.unlockedRowIds.has(row.id);
+
+          let catOptions = `<option value="" ${!row.category ? "selected" : ""} disabled>Category</option>`;
+          catOptions += `<option value="__NEW_CAT__">+ Add Category</option>`;
+          appState.categories.forEach((c) => {
+            const sel = row.category === c.name ? "selected" : "";
+            catOptions += `<option value="${escapeHtml(c.name)}" ${sel}>${escapeHtml(c.name)}</option>`;
+          });
+          if (row.category && !appState.categories.some((c) => c.name === row.category)) {
+            catOptions += `<option value="${escapeHtml(row.category)}" selected>${escapeHtml(row.category)}</option>`;
+          }
+
+          let handlerOptions = `<option value="" ${!row.handler ? "selected" : ""} disabled>Handler</option>`;
+          handlerOptions += `<option value="__NEW_HANDLER__">+ Add Handler</option>`;
+          appState.handlers.forEach((h) => {
+            const sel = row.handler === h ? "selected" : "";
+            handlerOptions += `<option value="${escapeHtml(h)}" ${sel}>${escapeHtml(h)}</option>`;
+          });
+          if (row.handler && !appState.handlers.includes(row.handler)) {
+            handlerOptions += `<option value="${escapeHtml(row.handler)}" selected>${escapeHtml(row.handler)}</option>`;
+          }
+
+          const amtNum = Number(row.amount);
+          const shareText =
+            baseForShare > 0 && isFinite(amtNum) && amtNum > 0
+              ? `${((amtNum / baseForShare) * 100).toFixed(2)}%`
+              : "0.00%";
+
+          const formattedAmt =
+            row.amount !== "" && row.amount !== null && row.amount !== undefined && !isNaN(Number(row.amount))
+              ? Number(row.amount).toFixed(2)
+              : "";
+
+          const amtWidthCh = Math.max(9, String(formattedAmt || "0.00").length + 2);
+          const typeWidthCh = Math.max(7, String(row.type || "Type").length + 1);
+
+          const tr = document.createElement("tr");
+          if (complete && !isEditing) {
+            tr.style.backgroundColor = "rgba(15, 118, 110, 0.03)";
+          }
+
+          tr.innerHTML = `
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap">
+              <input
+                type="date"
+                data-row-id="${row.id}"
+                data-col="date"
+                value="${escapeHtml(row.date || "")}"
+                ${!isEditing ? "disabled" : ""}
+                class="ledger-control num-tabular px-1.5 py-1"
+              />
+            </td>
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap">
+              <select
+                data-row-id="${row.id}"
+                data-col="category"
+                ${!isEditing ? "disabled" : ""}
+                class="ledger-control px-1.5 py-1 cursor-pointer"
+              >
+                ${catOptions}
+              </select>
+            </td>
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap">
+              <input
+                type="text"
+                disabled
+                value="${escapeHtml(row.type || "")}"
+                placeholder="Type"
+                size="${typeWidthCh}"
+                class="ledger-control px-1.5 py-1 font-medium"
+              />
+            </td>
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap text-center">
+              <input
+                type="text"
+                disabled
+                value="${escapeHtml(row.symbol || "")}"
+                placeholder="-"
+                size="3"
+                class="ledger-control num-tabular px-1.5 py-1 text-center font-bold"
+              />
+            </td>
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap">
+              <select
+                data-row-id="${row.id}"
+                data-col="handler"
+                ${!isEditing ? "disabled" : ""}
+                class="ledger-control px-1.5 py-1 cursor-pointer"
+              >
+                ${handlerOptions}
+              </select>
+            </td>
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap text-right">
+              <input
+                type="text"
+                disabled
+                data-share-for="${row.id}"
+                value="${escapeHtml(shareText)}"
+                size="7"
+                class="ledger-control num-tabular px-1.5 py-1 text-right font-semibold"
+              />
+            </td>
+            <td class="py-1.5 px-2 w-auto min-w-[110px] whitespace-nowrap text-right">
+              <input
+                type="number"
+                inputmode="decimal"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                size="${amtWidthCh}"
+                style="min-width: 96px; width: ${amtWidthCh}ch;"
+                data-row-id="${row.id}"
+                data-col="amount"
+                value="${escapeHtml(String(formattedAmt))}"
+                ${!isEditing ? "disabled" : ""}
+                class="ledger-control num-tabular px-2 py-1 text-right font-bold"
+              />
+            </td>
+            <td class="py-1.5 px-2 w-auto whitespace-nowrap text-center">
+              <div class="inline-flex items-center gap-1">
+                ${
+                  complete
+                    ? isEditing
+                      ? `<button
+                          type="button"
+                          data-lock-row="${row.id}"
+                          title="Lock & Validate Row"
+                          class="px-1.5 py-1 rounded text-[10px] font-bold bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/25 cursor-pointer"
+                        >Lock</button>`
+                      : `<button
+                          type="button"
+                          data-unlock-row="${row.id}"
+                          title="Edit Row"
+                          class="px-1.5 py-1 rounded text-[10px] font-bold bg-sky-500/15 text-sky-700 hover:bg-sky-500/25 cursor-pointer"
+                        >Edit</button>`
+                    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-800">Open</span>`
+                }
+                <button
+                  type="button"
+                  data-delete-row="${row.id}"
+                  title="Delete Row"
+                  aria-label="Delete Row"
+                  class="px-1.5 py-1 rounded text-[10px] font-bold bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 cursor-pointer"
+                >✕</button>
+              </div>
+            </td>
+          `;
+
+          tbody.appendChild(tr);
+        });
+
+        syncRowLockControls();
+      }
+
+      /* Budget Split Chart (By Type / By Category, Pie / Doughnut / Bar) + Outside % Breakdown */
+      function renderBudgetChart() {
+        const canvas = document.getElementById("budgetSplitCanvas");
+        const emptyEl = document.getElementById("chartEmptyText");
+        const outsideGrid = document.getElementById("outsidePercentageGrid");
+        const groupSelect = document.getElementById("chartGroupSelect");
+        const styleSelect = document.getElementById("chartStyleSelect");
+
+        if (!canvas || typeof Chart === "undefined") return;
+
+        const groupBy = groupSelect ? groupSelect.value : "type";
+        const selectedStyle = styleSelect ? styleSelect.value : "pie";
+        const chartStyle = ["pie", "doughnut", "bar"].includes(selectedStyle) ? selectedStyle : "pie";
+        const rows = getActiveRows();
+
+        const totalsMap = new Map();
+        rows.forEach((row) => {
+          const amt = Number(row.amount);
+          if (!isFinite(amt) || amt <= 0) return;
+          const rawKey = groupBy === "category" ? (row.category || "Uncategorized") : (row.type || "Uncategorized");
+          const normKey = rawKey.trim().toLowerCase();
+          if (!totalsMap.has(normKey)) {
+            totalsMap.set(normKey, { label: rawKey.trim() || "Uncategorized", total: 0 });
+          }
+          totalsMap.get(normKey).total += amt;
+        });
+
+        if (appState.chartInstance) {
+          appState.chartInstance.destroy();
+          appState.chartInstance = null;
+        }
+
+        if (!totalsMap.size) {
+          canvas.classList.add("hidden");
+          if (outsideGrid) {
+            outsideGrid.innerHTML = "";
+            outsideGrid.classList.add("hidden");
+          }
+          if (emptyEl) emptyEl.classList.remove("hidden");
+          return;
+        }
+
+        canvas.classList.remove("hidden");
+        if (emptyEl) emptyEl.classList.add("hidden");
+
+        const items = Array.from(totalsMap.values());
+        const labels = items.map((it) => it.label);
+        const values = items.map((it) => it.total);
+        const totalSum = values.reduce((acc, v) => acc + v, 0);
+        const pctStrings = values.map((v) =>
+          totalSum > 0 ? `${((v / totalSum) * 100).toFixed(1)}%` : "0.0%"
+        );
+
+        const palette = THEMES[appState.themeIndex].colors;
+        const colors = labels.map((_, idx) => palette[idx % palette.length]);
+        const isDark = appState.themeIndex === 1;
+        const axisColor = isDark ? "#cbd5e1" : "#334155";
+        const gridColor = isDark ? "rgba(148,163,184,0.16)" : "rgba(100,116,139,0.16)";
+        const isBar = chartStyle === "bar";
+
+        // Outside percentage breakdown items
+        if (outsideGrid) {
+          outsideGrid.innerHTML = "";
+          outsideGrid.classList.remove("hidden");
+          items.forEach((it, idx) => {
+            const badge = document.createElement("div");
+            badge.className = "surface-subtle px-2 py-1.5 flex items-center justify-between gap-1.5 text-[11px]";
+            badge.innerHTML = `
+              <span class="inline-flex items-center gap-1.5 truncate">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${colors[idx]};"></span>
+                <span class="truncate font-medium" title="${escapeHtml(it.label)}">${escapeHtml(it.label)}</span>
+              </span>
+              <span class="num-tabular font-bold shrink-0">${pctStrings[idx]}</span>
+            `;
+            outsideGrid.appendChild(badge);
+          });
+        }
+
+        appState.chartInstance = new Chart(canvas.getContext("2d"), {
+          type: chartStyle,
+          data: {
+            labels,
+            datasets: [
+              {
+                label: groupBy === "category" ? "By Category (INR)" : "By Type (INR)",
+                data: values,
+                backgroundColor: colors,
+                borderColor: isDark ? "#162136" : "#ffffff",
+                borderWidth: isBar ? 0 : 2,
+                borderRadius: isBar ? 6 : 0,
+                maxBarThickness: isBar ? 42 : undefined
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+              padding: { top: 8, bottom: 8, left: 10, right: 10 }
+            },
+            plugins: {
+              legend: {
+                display: !isBar,
+                position: "bottom",
+                labels: {
+                  color: axisColor,
+                  boxWidth: 10,
+                  padding: 10,
+                  font: { size: 11 },
+                  generateLabels: (chart) => {
+                    const legendItems = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                    return legendItems.map((item, idx) => ({
+                      ...item,
+                      text: `${item.text} (${pctStrings[idx] || "0.0%"})`
+                    }));
+                  }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const pct = pctStrings[ctx.dataIndex] || "0.0%";
+                    return ` ${ctx.label}: Rs. ${formatTwoDecimals(ctx.raw)} (${pct})`;
+                  }
+                }
+              }
+            },
+            scales: isBar
+              ? {
+                  y: {
+                    beginAtZero: true,
+                    grid: { color: gridColor },
+                    ticks: {
+                      color: axisColor,
+                      font: { size: 10 },
+                      callback: (v) => formatTwoDecimals(v)
+                    }
+                  },
+                  x: {
+                    grid: { display: false },
+                    ticks: {
+                      color: axisColor,
+                      font: { size: 10 },
+                      callback: (_, idx) => `${labels[idx]} (${pctStrings[idx] || "0.0%"})`
+                    }
+                  }
+                }
+              : {}
+          }
+        });
+      }
+
+      /* Modals */
+      function openModalById(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove("hidden");
+          el.classList.add("flex");
+        }
+      }
+
+      function closeModalById(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add("hidden");
+          el.classList.remove("flex");
+        }
+        if (id === "categoryModal") appState.pendingCatRowId = null;
+        if (id === "handlerModal") appState.pendingHandlerRowId = null;
+      }
+
+      function renderCategoryModalList() {
+        const list = document.getElementById("categoryListContainer");
+        if (!list) return;
+        list.innerHTML = "";
+
+        if (!appState.categories.length) {
+          list.innerHTML = `<div class="text-[11px]" style="color: var(--text-muted);">No categories saved.</div>`;
+          return;
+        }
+
+        appState.categories.forEach((cat) => {
+          const item = document.createElement("div");
+          item.className = "surface-subtle px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]";
+          item.innerHTML = `
+            <span class="truncate">
+              <strong>${escapeHtml(cat.name)}</strong> · ${escapeHtml(cat.type)}
+              <span class="num-tabular font-bold">(${escapeHtml(cat.symbol)})</span>
+            </span>
+            <button type="button" data-del-cat="${escapeHtml(cat.id)}" class="text-rose-600 font-bold px-1 cursor-pointer">✕</button>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      function renderHandlerModalList() {
+        const list = document.getElementById("handlerListContainer");
+        if (!list) return;
+        list.innerHTML = "";
+
+        if (!appState.handlers.length) {
+          list.innerHTML = `<div class="text-[11px]" style="color: var(--text-muted);">No handlers saved.</div>`;
+          return;
+        }
+
+        appState.handlers.forEach((hName) => {
+          const item = document.createElement("div");
+          item.className = "surface-subtle px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]";
+          item.innerHTML = `
+            <span class="font-semibold truncate">${escapeHtml(hName)}</span>
+            <button type="button" data-del-handler="${escapeHtml(hName)}" class="text-rose-600 font-bold px-1 cursor-pointer">✕</button>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      function openCategoryModal(rowId = null) {
+        appState.pendingCatRowId = rowId;
+        document.getElementById("categoryForm")?.reset();
+        document.getElementById("catFormError")?.classList.add("hidden");
+        renderCategoryModalList();
+        openModalById("categoryModal");
+        setTimeout(() => document.getElementById("catNameInput")?.focus(), 30);
+      }
+
+      function openHandlerModal(rowId = null) {
+        appState.pendingHandlerRowId = rowId;
+        document.getElementById("handlerForm")?.reset();
+        document.getElementById("handlerFormError")?.classList.add("hidden");
+        renderHandlerModalList();
+        openModalById("handlerModal");
+        setTimeout(() => document.getElementById("handlerNameInput")?.focus(), 30);
+      }
+
+      /* Clone Month Logic */
+      function evaluateCloneTargetWarning() {
+        const targetYm = document.getElementById("cloneTargetMonth")?.value;
+        const warnBox = document.getElementById("cloneOverwriteBox");
+        const errEl = document.getElementById("cloneModalError");
+        const chk = document.getElementById("cloneOverwriteCheckbox");
+
+        if (errEl) errEl.classList.add("hidden");
+        if (!targetYm) {
+          warnBox?.classList.add("hidden");
+          return;
+        }
+
+        const existing = getMonthRows(targetYm);
+        if (existing.length > 0) {
+          warnBox?.classList.remove("hidden");
+        } else {
+          warnBox?.classList.add("hidden");
+          if (chk) chk.checked = false;
+        }
+      }
+
+      function openCloneModal() {
+        const srcInput = document.getElementById("cloneSourceMonth");
+        const tgtInput = document.getElementById("cloneTargetMonth");
+        const chk = document.getElementById("cloneOverwriteCheckbox");
+
+        if (srcInput) srcInput.value = appState.activeMonth;
+        if (tgtInput) tgtInput.value = shiftMonth(appState.activeMonth, 1);
+        if (chk) chk.checked = false;
+
+        evaluateCloneTargetWarning();
+        openModalById("cloneModal");
+      }
+
+      function executeMonthClone() {
+        const srcYm = document.getElementById("cloneSourceMonth")?.value;
+        const tgtYm = document.getElementById("cloneTargetMonth")?.value;
+        const allowOverwrite = Boolean(document.getElementById("cloneOverwriteCheckbox")?.checked);
+        const errEl = document.getElementById("cloneModalError");
+
+        if (!srcYm || !tgtYm) {
+          if (errEl) {
+            errEl.textContent = "Please choose both a source month and a target month.";
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+
+        const sourceRows = getMonthRows(srcYm);
+        if (!sourceRows.length) {
+          if (errEl) {
+            errEl.textContent = `No entries found in ${formatMonthDisplay(srcYm)}.`;
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+
+        const existingTargetRows = getMonthRows(tgtYm);
+        if (existingTargetRows.length > 0 && !allowOverwrite) {
+          document.getElementById("cloneOverwriteBox")?.classList.remove("hidden");
+          if (errEl) {
+            errEl.textContent = "Check overwrite confirmation to replace existing target entries.";
+            errEl.classList.remove("hidden");
+          }
+          return;
+        }
+
+        const clonedRows = sourceRows.map((row, idx) => ({
+          ...row,
+          id: `row_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+          date:
+            row.date && /^\d{4}-\d{2}-\d{2}$/.test(row.date)
+              ? `${tgtYm}-${row.date.slice(8, 10)}`
+              : `${tgtYm}-01`
+        }));
+
+        appState.months[tgtYm] = clonedRows;
+        appState.activeMonth = tgtYm;
+        appState.unlockedRowIds.clear();
+        savePersistedState();
+        closeModalById("cloneModal");
+        refreshWorkspace();
+        showToast(`Cloned ${clonedRows.length} entries to ${formatMonthDisplay(tgtYm)}`);
+      }
+
+      function refreshWorkspace() {
+        const labelEl = document.getElementById("monthSwitcherLabel");
+        const pickerEl = document.getElementById("quickMonthPicker");
+        if (labelEl) labelEl.textContent = formatMonthDisplay(appState.activeMonth);
+        if (pickerEl) pickerEl.value = appState.activeMonth;
+
+        renderSummaryTotals();
+        renderMonthLedger();
+        renderBudgetChart();
+      }
+
+      /* ==================== CRASH-PROOF GRAYSCALE JSPDF EXPORT ==================== */
+      async function ensureJsPdfLoaded() {
+        if (window.jspdf && typeof window.jspdf.jsPDF === "function") {
+          return window.jspdf.jsPDF;
+        }
+        if (typeof window.jsPDF === "function") {
+          return window.jsPDF;
+        }
+        await new Promise((resolve, reject) => {
+          const existing = document.querySelector('script[data-jspdf-fallback="1"]');
+          if (existing) {
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", reject, { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js";
+          script.setAttribute("data-jspdf-fallback", "1");
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        if (window.jspdf && typeof window.jspdf.jsPDF === "function") {
+          return window.jspdf.jsPDF;
+        }
+        if (typeof window.jsPDF === "function") {
+          return window.jsPDF;
+        }
+        throw new Error("jsPDF library could not be loaded.");
+      }
+
+      function sanitizePdfText(str) {
+        return String(str ?? "")
+          .replace(/₹/g, "Rs. ")
+          .replace(/[^\x20-\x7E]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function buildGrayscaleHeaderLogoDataUrl(monthLabel) {
+        try {
+          const scale = 2.5;
+          const logicalW = 360;
+          const logicalH = 82;
+          const canvas = document.createElement("canvas");
+          canvas.width = logicalW * scale;
+          canvas.height = logicalH * scale;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return null;
+
+          ctx.scale(scale, scale);
+
+          // Solid white background with grayscale border
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, logicalW, logicalH);
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(1, 1, logicalW - 2, logicalH - 2);
+
+          // RMK in Cinzel
+          ctx.fillStyle = "#111827";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "alphabetic";
+          ctx.font = "800 24px 'Cinzel', Georgia, serif";
+          ctx.fillText("R M K", logicalW / 2, 30);
+
+          // MONTHLY BUDGET - TRACKER in Montserrat
+          ctx.fillStyle = "#1f2937";
+          ctx.font = "700 10px 'Montserrat', sans-serif";
+          ctx.fillText("MONTHLY BUDGET - TRACKER", logicalW / 2, 46);
+
+          // Center-aligned Made by Rameshkumar TS
+          ctx.fillStyle = "#4b5563";
+          ctx.font = "500 9.5px 'Plus Jakarta Sans', 'Inter', sans-serif";
+          ctx.fillText("Made by Rameshkumar TS", logicalW / 2, 60);
+
+          // Active month & currency badge
+          ctx.fillStyle = "#374151";
+          ctx.font = "700 8px 'Montserrat', sans-serif";
+          ctx.fillText(`${monthLabel}  ·  INR (Rs.)`, logicalW / 2, 73);
+
+          // Convert pixels to true grayscale
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const g = Math.round(Math.max(0, Math.min(255, lum)));
+            d[i] = g;
+            d[i + 1] = g;
+            d[i + 2] = g;
+            d[i + 3] = 255;
+          }
+          ctx.putImageData(imgData, 0, 0);
+
+          return {
+            dataUrl: canvas.toDataURL("image/png"),
+            aspectRatio: logicalW / logicalH
+          };
+        } catch (err) {
+          console.warn("Grayscale header logo canvas fallback:", err);
+          return null;
+        }
+      }
+
+      /*
+       * Auto-fit MONTH DATA LEDGER columns across exact printable page width (contentWidth = 186mm on A4):
+       * 1. Measures natural text width of every column (header & all data rows) using doc.getTextWidth(...) + horizontal cell padding.
+       * 2. If total natural width > contentWidth, proportionally shrinks font size (8.5pt down to 6.5pt) and distributes widths
+       *    proportionally to measured content lengths with sensible minimum widths for Date, Sym, %, Amount and weighted widths
+       *    for Category, Type, Handler, then normalizes all 7 widths so their sum === contentWidth (186mm).
+       * 3. If total natural width < contentWidth, distributes remaining space proportionally across flexible text columns
+       *    (Category, Type, Handler, plus light breathing room for numeric columns) so the table spans edge-to-edge (186mm).
+       */
+      function computePageAutoFitLedgerLayout(doc, headers, dataRows, contentWidth) {
+        const padX = 2.0; // mm horizontal padding inside each cell (left + right = 4mm)
+        const colCount = headers.length;
+        // Column indices: 0:Date, 1:Category, 2:Type, 3:Sym, 4:Handler, 5:%, 6:Amount
+        const minWidthsAtBase = [19.5, 28.0, 20.0, 10.5, 20.0, 15.5, 21.5];
+        const flexWeights = [0.25, 3.2, 1.45, 0.15, 1.45, 0.35, 0.55];
+
+        function measureAtFontSize(fontSizePt) {
+          doc.setFontSize(fontSizePt);
+          const naturalWidths = new Array(colCount).fill(0);
+
+          doc.setFont("helvetica", "bold");
+          headers.forEach((h, idx) => {
+            const w = doc.getTextWidth(h) + padX * 2;
+            if (w > naturalWidths[idx]) naturalWidths[idx] = w;
+          });
+
+          dataRows.forEach((rowCells) => {
+            rowCells.forEach((cellVal, idx) => {
+              doc.setFont("helvetica", idx === 6 ? "bold" : "normal");
+              const w = doc.getTextWidth(cellVal) + padX * 2;
+              if (w > naturalWidths[idx]) naturalWidths[idx] = w;
+            });
+          });
+
+          const scaleFactor = fontSizePt / 8.5;
+          const clampedWidths = naturalWidths.map((nw, idx) =>
+            Math.max(minWidthsAtBase[idx] * scaleFactor, nw)
+          );
+          const totalNatural = clampedWidths.reduce((sum, w) => sum + w, 0);
+          return { clampedWidths, totalNatural };
+        }
+
+        // Step 1: Select optimal font size between 8.5pt and 6.5pt
+        let chosenFontSize = 8.5;
+        let measurement = measureAtFontSize(chosenFontSize);
+
+        if (measurement.totalNatural > contentWidth) {
+          for (let fs = 8.0; fs >= 6.5; fs -= 0.5) {
+            chosenFontSize = Number(fs.toFixed(1));
+            measurement = measureAtFontSize(chosenFontSize);
+            if (measurement.totalNatural <= contentWidth) {
+              break;
+            }
+          }
+        }
+
+        const { clampedWidths, totalNatural } = measurement;
+        let finalWidths = [...clampedWidths];
+
+        if (totalNatural > contentWidth) {
+          // Proportionally compress while preserving minimum legible bounds for fixed columns
+          const minScale = chosenFontSize / 8.5;
+          const hardMins = minWidthsAtBase.map((m) => m * minScale);
+          const fixedIdx = [0, 3, 5, 6];
+          const flexIdx = [1, 2, 4];
+
+          fixedIdx.forEach((i) => {
+            finalWidths[i] = Math.max(hardMins[i], Math.min(clampedWidths[i], hardMins[i] * 1.15));
+          });
+
+          const usedByFixed = fixedIdx.reduce((s, i) => s + finalWidths[i], 0);
+          const remainingForFlex = Math.max(30, contentWidth - usedByFixed);
+          const flexTotalWeighted = flexIdx.reduce(
+            (s, i) => s + Math.max(hardMins[i], clampedWidths[i]) * flexWeights[i],
+            0
+          );
+
+          flexIdx.forEach((i) => {
+            const share =
+              flexTotalWeighted > 0
+                ? (Math.max(hardMins[i], clampedWidths[i]) * flexWeights[i]) / flexTotalWeighted
+                : 1 / flexIdx.length;
+            finalWidths[i] = Math.max(hardMins[i] * 0.85, remainingForFlex * share);
+          });
+        } else if (totalNatural < contentWidth) {
+          // Distribute extra space proportionally across flexible text columns + slight numeric breathing room
+          const extraSpace = contentWidth - totalNatural;
+          const totalWeight = flexWeights.reduce((s, w) => s + w, 0);
+          finalWidths = clampedWidths.map(
+            (w, idx) => w + extraSpace * (flexWeights[idx] / totalWeight)
+          );
+        }
+
+        // Exact normalization so sum(finalWidths) === contentWidth (186mm edge-to-edge)
+        const currentSum = finalWidths.reduce((s, w) => s + w, 0);
+        const normRatio = contentWidth / currentSum;
+        finalWidths = finalWidths.map((w) => w * normRatio);
+
+        // Correct any floating-point rounding drift on the widest flexible column (Category)
+        const exactSum = finalWidths.reduce((s, w) => s + w, 0);
+        finalWidths[1] += contentWidth - exactSum;
+
+        return {
+          fontSize: chosenFontSize,
+          padX,
+          colWidths: finalWidths
+        };
+      }
+
+      async function handleWhatsappPdfExport() {
+        try {
+          const JsPDFCtor = await ensureJsPdfLoaded();
+          const doc = new JsPDFCtor({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4"
+          });
+
+          const ym = appState.activeMonth;
+          const monthLabel = formatMonthDisplay(ym);
+          const fileName = `RMK-Budget-${monthLabel}.pdf`;
+          const entries = getActiveRows();
+          const totals = computeSummaryTotals(entries);
+
+          const pageW = doc.internal.pageSize.getWidth(); // 210mm
+          const pageH = doc.internal.pageSize.getHeight(); // 297mm
+          const marginX = 12; // 12mm left/right -> contentWidth = 186mm
+          const contentWidth = pageW - marginX * 2;
+          const bottomLimit = pageH - 14;
+          let y = 12;
+
+          const drawPageFooter = () => {
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            doc.setTextColor(90, 90, 90);
+            doc.text(
+              `RMK Monthly Budget - Tracker  |  Grayscale Export  |  ${monthLabel}`,
+              marginX,
+              pageH - 7
+            );
+          };
+
+          const ensureSpace = (neededHeight) => {
+            if (y + neededHeight > bottomLimit) {
+              drawPageFooter();
+              doc.addPage();
+              y = 14;
+            }
+          };
+
+          /* 1. GRAYSCALE HEADER LOGO BOX */
+          const logoSnap = buildGrayscaleHeaderLogoDataUrl(monthLabel);
+          if (logoSnap && logoSnap.dataUrl) {
+            const boxW = Math.min(contentWidth, 125);
+            const boxH = boxW / logoSnap.aspectRatio;
+            const boxX = marginX + (contentWidth - boxW) / 2;
+            doc.addImage(logoSnap.dataUrl, "PNG", boxX, y, boxW, boxH);
+            y += boxH + 5;
+          } else {
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(160, 160, 160);
+            doc.rect(marginX, y, contentWidth, 24, "FD");
+            doc.setTextColor(17, 24, 39);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(16);
+            doc.text("R M K", pageW / 2, y + 8, { align: "center" });
+            doc.setFontSize(8.5);
+            doc.text("MONTHLY BUDGET - TRACKER", pageW / 2, y + 13.5, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
+            doc.setTextColor(75, 85, 99);
+            doc.text(`Made by Rameshkumar TS  |  ${monthLabel}  |  INR (Rs.)`, pageW / 2, y + 19.5, { align: "center" });
+            y += 29;
+          }
+
+          doc.setDrawColor(180, 180, 180);
+          doc.setLineWidth(0.3);
+          doc.line(marginX, y, pageW - marginX, y);
+          y += 6;
+
+          /* 2. UNNUMBERED SUMMARY TOTALS SECTION */
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setTextColor(20, 20, 20);
+          doc.text("SUMMARY TOTALS (INR)", marginX, y);
+          y += 4;
+
+          const summaryCards = totals.typeGroups.map((grp) => ({
+            label: sanitizePdfText(grp.label),
+            value: formatTwoDecimals(grp.total)
+          }));
+          summaryCards.push({
+            label: "Balance",
+            value: formatTwoDecimals(totals.balance)
+          });
+
+          const cardsPerRow = Math.min(4, Math.max(2, summaryCards.length));
+          const cardGap = 3;
+          const cardW = (contentWidth - cardGap * (cardsPerRow - 1)) / cardsPerRow;
+          const cardH = 13.5;
+
+          for (let i = 0; i < summaryCards.length; i += cardsPerRow) {
+            ensureSpace(cardH + 3);
+            const slice = summaryCards.slice(i, i + cardsPerRow);
+            slice.forEach((item, idx) => {
+              const cx = marginX + idx * (cardW + cardGap);
+              doc.setFillColor(246, 246, 246);
+              doc.setDrawColor(185, 185, 185);
+              doc.setLineWidth(0.25);
+              doc.rect(cx, y, cardW, cardH, "FD");
+
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(7.5);
+              doc.setTextColor(80, 80, 80);
+              const lblLines = doc.splitTextToSize(item.label, cardW - 4);
+              doc.text(lblLines[0] || item.label, cx + 2.5, y + 4.8);
+
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(9);
+              doc.setTextColor(15, 15, 15);
+              doc.text(item.value, cx + 2.5, y + 10.6);
+            });
+            y += cardH + 2.5;
+          }
+
+          y += 4;
+
+          /* 3. UNNUMBERED MONTH DATA LEDGER (AUTO-FITTED FULL PAGE WIDTH) */
+          ensureSpace(18);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setTextColor(20, 20, 20);
+          doc.text(`MONTH DATA LEDGER (${entries.length})`, marginX, y);
+          y += 4;
+
+          const headers = ["Date", "Category", "Type", "Sym", "Handler", "%", "Amount"];
+          const shareDenom = totals.baseForShare;
+
+          const preparedRows = entries.map((r) => {
+            const amt = Number(r.amount);
+            const pctStr =
+              shareDenom > 0 && isFinite(amt) && amt > 0
+                ? `${((amt / shareDenom) * 100).toFixed(2)}%`
+                : "0.00%";
+            return [
+              sanitizePdfText(r.date || `${ym}-01`),
+              sanitizePdfText(r.category || "-"),
+              sanitizePdfText(r.type || "-"),
+              sanitizePdfText(r.symbol || "-"),
+              sanitizePdfText(r.handler || "-"),
+              pctStr,
+              formatTwoDecimals(amt)
+            ];
+          });
+
+          const layout = computePageAutoFitLedgerLayout(doc, headers, preparedRows, contentWidth);
+          const { fontSize, padX, colWidths } = layout;
+          const lineHeightMm = fontSize * 0.42;
+
+          const drawLedgerHeader = () => {
+            const headerH = Math.max(7.2, lineHeightMm + 3.6);
+            doc.setFillColor(232, 232, 232);
+            doc.setDrawColor(165, 165, 165);
+            doc.setLineWidth(0.25);
+            doc.rect(marginX, y, contentWidth, headerH, "FD");
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(fontSize);
+            doc.setTextColor(15, 15, 15);
+
+            let cx = marginX;
+            headers.forEach((hText, idx) => {
+              const cw = colWidths[idx];
+              if (idx === 3) {
+                doc.text(hText, cx + cw / 2, y + headerH / 2 + fontSize * 0.12, { align: "center" });
+              } else if (idx === 5 || idx === 6) {
+                doc.text(hText, cx + cw - padX, y + headerH / 2 + fontSize * 0.12, { align: "right" });
+              } else {
+                doc.text(hText, cx + padX, y + headerH / 2 + fontSize * 0.12);
+              }
+              cx += cw;
+            });
+            y += headerH;
+          };
+
+          drawLedgerHeader();
+
+          if (!preparedRows.length) {
+            const emptyH = 8;
+            doc.setFillColor(252, 252, 252);
+            doc.setDrawColor(200, 200, 200);
+            doc.rect(marginX, y, contentWidth, emptyH, "FD");
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(fontSize);
+            doc.setTextColor(90, 90, 90);
+            doc.text("No ledger entries recorded for this month.", marginX + padX, y + 5.2);
+            y += emptyH;
+          } else {
+            preparedRows.forEach((rowCells, rIdx) => {
+              // Wrap every cell inside (colWidth - padX * 2) and compute row height from tallest wrapped cell
+              const wrappedCells = rowCells.map((val, cIdx) => {
+                doc.setFont("helvetica", cIdx === 6 ? "bold" : "normal");
+                doc.setFontSize(fontSize);
+                const availW = Math.max(4, colWidths[cIdx] - padX * 2);
+                const lines = doc.splitTextToSize(val, availW);
+                return lines.length ? lines : [""];
+              });
+
+              const maxLines = Math.max(1, ...wrappedCells.map((lines) => lines.length));
+              const rowH = Math.max(6.6, maxLines * lineHeightMm + 3.2);
+
+              if (y + rowH > bottomLimit) {
+                drawPageFooter();
+                doc.addPage();
+                y = 14;
+                drawLedgerHeader();
+              }
+
+              // Alternating subtle grayscale row fill and crisp horizontal borders
+              if (rIdx % 2 === 1) {
+                doc.setFillColor(248, 248, 248);
+              } else {
+                doc.setFillColor(255, 255, 255);
+              }
+              doc.setDrawColor(210, 210, 210);
+              doc.setLineWidth(0.2);
+              doc.rect(marginX, y, contentWidth, rowH, "FD");
+
+              let cx = marginX;
+              wrappedCells.forEach((lines, cIdx) => {
+                const cw = colWidths[cIdx];
+                doc.setFont("helvetica", cIdx === 6 ? "bold" : "normal");
+                doc.setFontSize(fontSize);
+                doc.setTextColor(25, 25, 25);
+
+                const blockH = lines.length * lineHeightMm;
+                const startTextY = y + (rowH - blockH) / 2 + lineHeightMm * 0.78;
+
+                lines.forEach((lineStr, lIdx) => {
+                  const ly = startTextY + lIdx * lineHeightMm;
+                  if (cIdx === 3) {
+                    doc.text(lineStr, cx + cw / 2, ly, { align: "center" });
+                  } else if (cIdx === 5 || cIdx === 6) {
+                    doc.text(lineStr, cx + cw - padX, ly, { align: "right" });
+                  } else {
+                    doc.text(lineStr, cx + padX, ly);
+                  }
+                });
+
+                cx += cw;
+              });
+
+              y += rowH;
+            });
+          }
+
+          drawPageFooter();
+          doc.save(fileName);
+          showToast(`Downloaded ${fileName}`);
+        } catch (err) {
+          console.error("PDF generation failed, using print fallback:", err);
+          showToast("Opening print dialog for PDF...");
+          window.print();
+        }
+      }
+
+      function attachListeners() {
+        document.getElementById("cycleThemeBtn")?.addEventListener("click", () => {
+          applyTheme(appState.themeIndex + 1, true);
+        });
+
+        document.getElementById("prevMonthBtn")?.addEventListener("click", () => {
+          appState.activeMonth = shiftMonth(appState.activeMonth, -1);
+          appState.unlockedRowIds.clear();
+          savePersistedState();
+          refreshWorkspace();
+        });
+
+        document.getElementById("nextMonthBtn")?.addEventListener("click", () => {
+          appState.activeMonth = shiftMonth(appState.activeMonth, 1);
+          appState.unlockedRowIds.clear();
+          savePersistedState();
+          refreshWorkspace();
+        });
+
+        document.getElementById("quickMonthPicker")?.addEventListener("change", (e) => {
+          const val = e.target.value;
+          if (!val || !/^\d{4}-\d{2}$/.test(val)) return;
+          appState.activeMonth = val;
+          appState.unlockedRowIds.clear();
+          savePersistedState();
+          refreshWorkspace();
+          showToast(`Switched to ${formatMonthDisplay(val)}`);
+        });
+
+        document.getElementById("openCloneBtn")?.addEventListener("click", openCloneModal);
+        document.getElementById("cloneTargetMonth")?.addEventListener("change", evaluateCloneTargetWarning);
+        document.getElementById("confirmCloneBtn")?.addEventListener("click", executeMonthClone);
+
+        document.getElementById("whatsappPdfBtn")?.addEventListener("click", handleWhatsappPdfExport);
+
+        document.getElementById("clearAllBtn")?.addEventListener("click", () => {
+          const rows = getActiveRows();
+          if (!rows.length) {
+            showToast("Month ledger is already empty");
+            return;
+          }
+          askConfirmation(
+            "Clear All Entries",
+            `Delete all ${rows.length} entries for ${formatMonthDisplay(appState.activeMonth)}?`,
+            () => {
+              appState.months[appState.activeMonth] = [];
+              appState.unlockedRowIds.clear();
+              savePersistedState();
+              refreshWorkspace();
+              showToast("Cleared active month entries");
+            }
+          );
+        });
+
+        document.getElementById("manageCategoriesBtn")?.addEventListener("click", () => openCategoryModal(null));
+        document.getElementById("manageHandlersBtn")?.addEventListener("click", () => openHandlerModal(null));
+
+        document.getElementById("addLedgerRowBtn")?.addEventListener("click", () => {
+          const rows = getActiveRows();
+          if (rows.some((r) => !isRowValidComplete(r))) {
+            syncRowLockControls();
+            return;
+          }
+          const newRow = {
+            id: `row_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            date: `${appState.activeMonth}-01`,
+            category: "",
+            type: "",
+            symbol: "",
+            handler: "",
+            amount: ""
+          };
+          rows.push(newRow);
+          appState.unlockedRowIds.add(newRow.id);
+          savePersistedState();
+          renderMonthLedger();
+          syncRowLockControls();
+        });
+
+        document.getElementById("categoryForm")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById("catNameInput");
+          const typeInput = document.getElementById("catTypeInput");
+          const symSelect = document.getElementById("catSymbolSelect");
+          const errEl = document.getElementById("catFormError");
+
+          const name = (nameInput?.value || "").trim();
+          const type = (typeInput?.value || "").trim();
+          const symbol = symSelect?.value === "+" ? "+" : "-";
+
+          if (!name) {
+            if (errEl) {
+              errEl.textContent = "Please enter a category name.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+
+          if (!type) {
+            if (errEl) {
+              errEl.textContent = "Please enter a category type.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+
+          const idx = appState.categories.findIndex((c) => c.name.toLowerCase() === name.toLowerCase());
+          let savedCat;
+          if (idx >= 0) {
+            appState.categories[idx] = { ...appState.categories[idx], name, type, symbol };
+            savedCat = appState.categories[idx];
+          } else {
+            savedCat = { id: `cat_${Date.now()}`, name, type, symbol };
+            appState.categories.push(savedCat);
+          }
+
+          if (appState.pendingCatRowId) {
+            const targetRow = getActiveRows().find((r) => r.id === appState.pendingCatRowId);
+            if (targetRow) {
+              targetRow.category = savedCat.name;
+              targetRow.type = savedCat.type;
+              targetRow.symbol = savedCat.symbol;
+            }
+            savePersistedState();
+            closeModalById("categoryModal");
+            refreshWorkspace();
+            showToast(`Applied category "${savedCat.name}"`);
+            return;
+          }
+
+          savePersistedState();
+          if (nameInput) nameInput.value = "";
+          if (typeInput) typeInput.value = "";
+          errEl?.classList.add("hidden");
+          renderCategoryModalList();
+          renderMonthLedger();
+          showToast("Category saved");
+        });
+
+        document.getElementById("categoryListContainer")?.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-del-cat]");
+          if (!btn) return;
+          const id = btn.getAttribute("data-del-cat");
+          appState.categories = appState.categories.filter((c) => c.id !== id);
+          savePersistedState();
+          renderCategoryModalList();
+          renderMonthLedger();
+        });
+
+        document.getElementById("handlerForm")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById("handlerNameInput");
+          const errEl = document.getElementById("handlerFormError");
+          const name = (nameInput?.value || "").trim();
+
+          if (!name) {
+            if (errEl) {
+              errEl.textContent = "Please enter a handler name.";
+              errEl.classList.remove("hidden");
+            }
+            return;
+          }
+
+          const exists = appState.handlers.some((h) => h.toLowerCase() === name.toLowerCase());
+          if (!exists) {
+            appState.handlers.push(name);
+          }
+
+          if (appState.pendingHandlerRowId) {
+            const targetRow = getActiveRows().find((r) => r.id === appState.pendingHandlerRowId);
+            if (targetRow) {
+              targetRow.handler = name;
+            }
+            savePersistedState();
+            closeModalById("handlerModal");
+            refreshWorkspace();
+            showToast(`Applied handler "${name}"`);
+            return;
+          }
+
+          savePersistedState();
+          if (nameInput) nameInput.value = "";
+          errEl?.classList.add("hidden");
+          renderHandlerModalList();
+          renderMonthLedger();
+          showToast("Handler saved");
+        });
+
+        document.getElementById("handlerListContainer")?.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-del-handler]");
+          if (!btn) return;
+          const hName = btn.getAttribute("data-del-handler");
+          appState.handlers = appState.handlers.filter((h) => h !== hName);
+          savePersistedState();
+          renderHandlerModalList();
+          renderMonthLedger();
+        });
+
+        const tbody = document.getElementById("ledgerTbody");
+        tbody?.addEventListener("change", (e) => {
+          const target = e.target;
+          const rowId = target.getAttribute("data-row-id");
+          const col = target.getAttribute("data-col");
+          if (!rowId || !col) return;
+
+          const row = getActiveRows().find((r) => r.id === rowId);
+          if (!row) return;
+
+          if (col === "date") {
+            row.date = target.value;
+            savePersistedState();
+            syncRowLockControls();
+          } else if (col === "category") {
+            if (target.value === "__NEW_CAT__") {
+              target.value = row.category || "";
+              openCategoryModal(rowId);
+              return;
+            }
+            const catObj = appState.categories.find((c) => c.name === target.value);
+            row.category = target.value;
+            if (catObj) {
+              row.type = catObj.type;
+              row.symbol = catObj.symbol;
+            }
+            savePersistedState();
+            refreshWorkspace();
+          } else if (col === "handler") {
+            if (target.value === "__NEW_HANDLER__") {
+              target.value = row.handler || "";
+              openHandlerModal(rowId);
+              return;
+            }
+            row.handler = target.value;
+            savePersistedState();
+            syncRowLockControls();
+            renderBudgetChart();
+          }
+        });
+
+        tbody?.addEventListener("input", (e) => {
+          const target = e.target;
+          const rowId = target.getAttribute("data-row-id");
+          const col = target.getAttribute("data-col");
+          if (!rowId || col !== "amount") return;
+
+          const row = getActiveRows().find((r) => r.id === rowId);
+          if (!row) return;
+
+          const chars = Math.max(9, String(target.value || "0.00").length + 2);
+          target.setAttribute("size", String(chars));
+          target.style.width = `${chars}ch`;
+
+          row.amount = target.value === "" ? "" : parseFloat(target.value);
+          savePersistedState();
+          renderSummaryTotals();
+          updateLedgerPercentagesInPlace();
+          syncRowLockControls();
+          renderBudgetChart();
+        });
+
+        tbody?.addEventListener("blur", (e) => {
+          const target = e.target;
+          const rowId = target.getAttribute("data-row-id");
+          const col = target.getAttribute("data-col");
+          if (!rowId || col !== "amount") return;
+
+          const row = getActiveRows().find((r) => r.id === rowId);
+          if (!row) return;
+
+          if (target.value !== "" && !isNaN(parseFloat(target.value))) {
+            const fixed = parseFloat(target.value).toFixed(2);
+            row.amount = Number(fixed);
+            target.value = fixed;
+            const chars = Math.max(9, fixed.length + 2);
+            target.setAttribute("size", String(chars));
+            target.style.width = `${chars}ch`;
+            savePersistedState();
+            renderSummaryTotals();
+            updateLedgerPercentagesInPlace();
+            syncRowLockControls();
+            renderBudgetChart();
+          }
+        }, true);
+
+        tbody?.addEventListener("click", (e) => {
+          const unlockBtn = e.target.closest("[data-unlock-row]");
+          if (unlockBtn) {
+            const id = unlockBtn.getAttribute("data-unlock-row");
+            appState.unlockedRowIds.add(id);
+            renderMonthLedger();
+            return;
+          }
+
+          const lockBtn = e.target.closest("[data-lock-row]");
+          if (lockBtn) {
+            const id = lockBtn.getAttribute("data-lock-row");
+            const row = getActiveRows().find((r) => r.id === id);
+            if (!row || !isRowValidComplete(row)) {
+              showToast("Complete Date, Category, Handler, and Amount > 0.00 first");
+              return;
+            }
+            if (row.amount !== "" && !isNaN(Number(row.amount))) {
+              row.amount = Number(Number(row.amount).toFixed(2));
+            }
+            appState.unlockedRowIds.delete(id);
+            savePersistedState();
+            renderMonthLedger();
+            showToast("Row validated & locked");
+            return;
+          }
+
+          const delBtn = e.target.closest("[data-delete-row]");
+          if (delBtn) {
+            const id = delBtn.getAttribute("data-delete-row");
+            askConfirmation(
+              "Delete Ledger Row",
+              "Remove this row from the active month?",
+              () => {
+                appState.months[appState.activeMonth] = getActiveRows().filter((r) => r.id !== id);
+                appState.unlockedRowIds.delete(id);
+                savePersistedState();
+                refreshWorkspace();
+                showToast("Row deleted");
+              }
+            );
+          }
+        });
+
+        document.getElementById("chartGroupSelect")?.addEventListener("change", renderBudgetChart);
+        document.getElementById("chartStyleSelect")?.addEventListener("change", renderBudgetChart);
+
+        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+          btn.addEventListener("click", () => closeModalById(btn.getAttribute("data-close-modal")));
+        });
+
+        ["categoryModal", "handlerModal", "cloneModal"].forEach((modalId) => {
+          const el = document.getElementById(modalId);
+          el?.addEventListener("click", (e) => {
+            if (e.target === el) closeModalById(modalId);
+          });
+        });
+      }
+
+      window.addEventListener("DOMContentLoaded", () => {
+        loadPersistedState();
+        attachListeners();
+        applyTheme(appState.themeIndex, false);
+        refreshWorkspace();
+      });
+    })();
+  </script>
+</body>
+</html>
